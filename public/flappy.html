@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Flappy Server - Vibe Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23eb4247'/><rect x='9' y='9' width='14' height='14' rx='3' fill='%2354ad54'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    canvas {
+      width: min(420px, 92vw); aspect-ratio: 2 / 3; height: auto;
+      border-radius: var(--radius); border: 1px solid rgba(227,230,231,.08);
+      display: block; touch-action: manipulation; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><i class="dot"></i><i class="dot g"></i><span class="t">Vibe Arcade</span></a>
+      <nav class="menu">
+        <a href="/">Главная</a>
+        <a href="/2048.html">2048</a>
+        <a href="/flappy.html" class="active">Flappy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap game-page">
+    <div class="game-head" style="max-width:420px">
+      <div>
+        <h1>Flappy</h1>
+        <p>Проведи сервер между стойками</p>
+      </div>
+      <div class="scores">
+        <div class="score"><small>Счёт</small><b id="score">0</b></div>
+        <div class="score"><small>Рекорд</small><b id="best">0</b></div>
+      </div>
+    </div>
+    <canvas id="c" width="400" height="600"></canvas>
+    <p class="hint">Пробел, клик или тап - взмах</p>
+  </main>
+
+  <footer class="bottom">
+    <div class="wrap">
+      <span>Учебный проект курса <a href="https://stepik.org/a/214391" target="_blank" rel="noopener">Vibe-coding на Stepik</a></span>
+      <span class="deploy"><i class="live"></i><span id="deploy-info">…</span></span>
+    </div>
+  </footer>
+
+  <script src="/common.js"></script>
+  <script>
+  (function () {
+    const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height, GROUND = 70;
+    const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
+    const C = { blue: "#092433", blue2: "#082d41", blue3: "#07486c", red: "#eb4247", red2: "#ef686c", green: "#54ad54", green2: "#7ccc7c", grey: "#e3e6e7" };
+
+    let best = 0;
+    try { best = +localStorage.getItem("arcade-flappy-best") || 0; } catch (e) {}
+    bestEl.textContent = best;
+
+    const GRAV = 1500, FLAP = -430, SPEED = 160, GAP = 160, PIPE_W = 64, SPACING = 220;
+    let state, bird, pipes, score, groundX, t0;
+
+    function reset() {
+      state = "ready";
+      bird = { x: 110, y: H / 2 - 40, vy: 0, r: 16 };
+      pipes = []; score = 0; groundX = 0;
+      scoreEl.textContent = 0;
+    }
+
+    function spawnPipe(x) {
+      const minTop = 60, maxTop = H - GROUND - GAP - 60;
+      pipes.push({ x, top: minTop + Math.random() * (maxTop - minTop), passed: false });
+    }
+
+    function flap() {
+      if (state === "ready") { state = "play"; spawnPipe(W + 40); }
+      if (state === "play") bird.vy = FLAP;
+      else if (state === "over" && performance.now() - t0 > 500) reset();
+    }
+
+    document.addEventListener("keydown", (e) => { if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); flap(); } });
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); flap(); });
+
+    function update(dt) {
+      if (state !== "over") groundX = (groundX - SPEED * dt) % 40;
+      if (state === "ready") { bird.y = H / 2 - 40 + Math.sin(performance.now() / 250) * 8; return; }
+      if (state === "over" && bird.y >= H - GROUND - bird.r) return;
+
+      bird.vy += GRAV * dt;
+      bird.y += bird.vy * dt;
+
+      if (state === "play") {
+        pipes.forEach((p) => (p.x -= SPEED * dt));
+        if (pipes.length && pipes[pipes.length - 1].x < W - SPACING) spawnPipe(W + 20);
+        pipes = pipes.filter((p) => p.x > -PIPE_W - 10);
+
+        for (const p of pipes) {
+          if (!p.passed && p.x + PIPE_W < bird.x) {
+            p.passed = true; score++; scoreEl.textContent = score;
+          }
+          const inX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + PIPE_W;
+          const inGap = bird.y - bird.r > p.top && bird.y + bird.r < p.top + GAP;
+          if (inX && !inGap) die();
+        }
+        if (bird.y - bird.r < 0) { bird.y = bird.r; bird.vy = 0; }
+      }
+      if (bird.y + bird.r >= H - GROUND) { bird.y = H - GROUND - bird.r; if (state === "play") die(); }
+    }
+
+    function die() {
+      state = "over"; t0 = performance.now();
+      if (score > best) {
+        best = score; bestEl.textContent = best;
+        try { localStorage.setItem("arcade-flappy-best", best); } catch (e) {}
+      }
+    }
+
+    function rr(x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    // Стойка с серверами (вместо трубы)
+    function rack(x, y, h, capAtBottom) {
+      ctx.fillStyle = C.blue3; rr(x, y, PIPE_W, h, 6); ctx.fill();
+      for (let yy = y + 10; yy < y + h - 14; yy += 22) {
+        ctx.fillStyle = "rgba(227,230,231,.12)"; rr(x + 8, yy, PIPE_W - 16, 14, 3); ctx.fill();
+        ctx.fillStyle = C.green2; ctx.beginPath(); ctx.arc(x + PIPE_W - 16, yy + 7, 2.5, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = C.green;
+      const capY = capAtBottom ? y + h - 16 : y;
+      rr(x - 5, capY, PIPE_W + 10, 16, 5); ctx.fill();
+    }
+
+    // "Птица" - маленький красный сервер с крылышком
+    function drawBird() {
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(Math.max(-0.5, Math.min(1.1, bird.vy / 600)));
+      ctx.fillStyle = C.red; rr(-18, -14, 36, 28, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.25)"; rr(-12, -7, 18, 4, 2); ctx.fill(); rr(-12, 1, 18, 4, 2); ctx.fill();
+      ctx.fillStyle = C.green2; ctx.beginPath(); ctx.arc(10, -5, 2.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(10, 4, 2.5, 0, 7); ctx.fill();
+      const flapY = state === "play" && bird.vy < 0 ? -10 : 2;
+      ctx.fillStyle = C.red2; ctx.beginPath(); ctx.ellipse(-20, flapY, 9, 5, -0.3, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+
+    function text(s, y, size, color) {
+      ctx.fillStyle = color || C.grey;
+      ctx.font = `800 ${size}px Manrope, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.fillText(s, W / 2, y);
+    }
+
+    function draw() {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, C.blue); g.addColorStop(1, C.blue2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(227,230,231,.05)";
+      for (let i = 0; i < 30; i++) ctx.fillRect((i * 97) % W, (i * 53) % (H - GROUND), 2, 2);
+
+      pipes.forEach((p) => {
+        rack(p.x, 0, p.top, true);
+        rack(p.x, p.top + GAP, H - GROUND - p.top - GAP, false);
+      });
+
+      ctx.fillStyle = "#142d3c"; ctx.fillRect(0, H - GROUND, W, GROUND);
+      ctx.fillStyle = C.green; ctx.fillRect(0, H - GROUND, W, 4);
+      ctx.fillStyle = "rgba(227,230,231,.08)";
+      for (let x = groundX; x < W; x += 40) ctx.fillRect(x, H - GROUND + 18, 20, 4);
+
+      drawBird();
+
+      if (state === "play") text(String(score), 80, 56);
+      if (state === "ready") { text("Flappy Server", 160, 40); text("Тапни, чтобы начать", 200, 18, C.green2); }
+      if (state === "over") {
+        ctx.fillStyle = "rgba(9,36,51,.6)"; ctx.fillRect(0, 0, W, H);
+        text("Сервер упал", 220, 40, C.red2);
+        text("Счёт: " + score + " · Рекорд: " + best, 262, 20);
+        text("Тапни для рестарта", 300, 16, C.green2);
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now;
+      update(dt); draw();
+      requestAnimationFrame(loop);
+    }
+    reset();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

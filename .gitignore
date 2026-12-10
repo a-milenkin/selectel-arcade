@@ -1,0 +1,3 @@
+# пишется на сервере при каждом деплое
+public/version.txt
+.DS_Store

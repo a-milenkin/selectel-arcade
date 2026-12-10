@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vibe Arcade - Stepik × Selectel</title>
+  <meta name="description" content="Учебный проект курса Vibe-coding на Stepik: две браузерные игры, развернутые на облачном сервере Selectel." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23eb4247'/><rect x='9' y='9' width='14' height='14' rx='3' fill='%2354ad54'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><i class="dot"></i><i class="dot g"></i><span class="t">Vibe Arcade</span></a>
+      <nav class="menu">
+        <a href="/" class="active">Главная</a>
+        <a href="/2048.html">2048</a>
+        <a href="/flappy.html">Flappy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="tag">Курс Vibe-coding · Stepik × Selectel</span>
+      <h1>Игры, которые <span class="green">написал ИИ</span>,<br />на сервере, который <span class="red">работает 24/7</span></h1>
+      <p class="lead">Учебный проект курса: две браузерные игры на чистом JavaScript. Код лежит на GitHub, каждый push в main автоматически выкатывается на облачный сервер Selectel.</p>
+    </section>
+
+    <section class="cards">
+      <a class="card" href="/2048.html">
+        <div class="ico mini2048"><span class="a"></span><span></span><span class="b"></span><span></span><span class="c"></span><span></span></div>
+        <h3>2048</h3>
+        <p>Сдвигай плитки стрелками или свайпом, складывай одинаковые и дойди до 2048.</p>
+        <span class="go">Играть →</span>
+      </a>
+      <a class="card green" href="/flappy.html">
+        <svg class="ico" width="56" height="40" viewBox="0 0 56 40" aria-hidden="true">
+          <rect x="0" y="0" width="10" height="16" rx="2" fill="#54ad54" />
+          <rect x="0" y="28" width="10" height="12" rx="2" fill="#54ad54" />
+          <circle cx="36" cy="20" r="11" fill="#eb4247" />
+          <circle cx="40" cy="17" r="3" fill="#fff" />
+        </svg>
+        <h3>Flappy Server</h3>
+        <p>Проведи сервер между стойками. Пробел, клик или тап - взмах.</p>
+        <span class="go">Играть →</span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <div class="wrap">
+      <span>Учебный проект курса <a href="https://stepik.org/a/214391" target="_blank" rel="noopener">Vibe-coding на Stepik</a></span>
+      <span class="deploy"><i class="live"></i><span id="deploy-info">…</span></span>
+    </div>
+  </footer>
+  <script src="/common.js"></script>
+</body>
+</html>

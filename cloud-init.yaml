@@ -1,0 +1,13 @@
+#cloud-config
+# Вставь это в поле "User data" (блок "Автоматизация") при создании сервера на Ubuntu 24.04.
+# Сервер сам поставит Docker, склонирует репозиторий и поднимет сайт на 80 порту.
+# Для своего проекта замени ссылку на репозиторий в строке git clone.
+package_update: true
+packages:
+  - git
+  - docker.io
+  - docker-compose-v2
+runcmd:
+  - systemctl enable --now docker
+  - git clone https://github.com/a-milenkin/selectel-arcade.git /opt/app
+  - bash /opt/app/deploy.sh
